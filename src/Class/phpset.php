@@ -272,11 +272,34 @@ class ' . ucfirst($prefix . $key) . ucfirst($table['name']) . 'Controller {' . (
         fwrite($routx, preg_replace("/'class' => '(.+?)'/", '"class" => ${1}::class', "<?php\n\n$route_controller \n\n$" . $prefix . "$key = $route;\n\n"));
     }
 
+    // Settings go to php/.env (KEY=value), read at start by \The\Env::load() in index.php.
+    // Projects whose index.php still requires env.php can ask for it with "env_php": true.
     function phpenv($json) {
-        $env = index::fopen_dir($_ENV['dir'] . "/php/env.php");
-        fwrite($env, index::php_wrapper(implode("", array_map(function ($key, $value) {
-                                    return "
-      define('$key', " . json_encode($value) . ");";
-                                }, array_keys($json["env"]), $json["env"]))));
+        $env = $json["env"] ?? [];
+        index::createfile($_ENV['dir'] . "/php/.env", self::dotenv($env));
+        if (!empty($json["env_php"])) {
+            $file = index::fopen_dir($_ENV['dir'] . "/php/env.php");
+            fwrite($file, index::php_wrapper(implode("", array_map(function ($key, $value) {
+                return "\n      define('$key', " . json_encode($value) . ");";
+            }, array_keys($env), $env))));
+        }
+    }
+
+    static function dotenv(array $env): string {
+        $lines = ["# Made by setup.php from config.json \"env\". Never commit this file."];
+        foreach ($env as $key => $value) {
+            if (is_bool($value)) {
+                $value = $value ? 'true' : 'false';
+            } elseif (is_int($value) || is_float($value)) {
+                $value = (string) $value;
+            } elseif (is_string($value) && preg_match('/^[A-Za-z0-9_.:\/@,+-]*$/', $value)
+                && !in_array(strtolower($value), ['true', 'false'], true)) {
+                // plain text needs no quotes
+            } else {
+                $value = '"' . addcslashes(is_scalar($value) ? (string) $value : json_encode($value), "\"\\\n\r\t") . '"';
+            }
+            $lines[] = strtoupper($key) . "=" . $value;
+        }
+        return implode("\n", $lines) . "\n";
     }
 }

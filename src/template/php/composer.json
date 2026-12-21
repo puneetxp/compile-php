@@ -6,6 +6,6 @@
         }
     },
     "require": {
-        "puneetxp/the": "^0.1.0"
+        "puneetxp/the": "^0.1.307"
     }
 }

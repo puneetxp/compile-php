@@ -1,6 +1,8 @@
 # For php
 
 RewriteEngine on
+# Never serve the settings file
+RewriteRule (^|/)\.env - [F,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*) /index.php  [NC,L,QSA]
