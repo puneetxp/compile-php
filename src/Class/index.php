@@ -89,6 +89,22 @@ class index {
     public $table = [];
 
     /**
+     * The columns of "additional": ["seo_full"], for a model whose records have a public page. They
+     * stand behind the model's own columns. "seo" (title and seo_description only) stays as it was,
+     * for the sites that use it; a model takes one of the two.
+     */
+    public const SEO_FULL = [
+        ['name' => 'meta_title', 'mysql_data' => 'varchar(255)', 'datatype' => 'string', 'default' => 'NULL'],
+        ['name' => 'meta_description', 'mysql_data' => 'text', 'datatype' => 'string', 'default' => 'NULL'],
+        // Address of the picture shown when the page is shared (og:image).
+        ['name' => 'meta_image', 'mysql_data' => 'varchar(255)', 'datatype' => 'string', 'default' => 'NULL'],
+        ['name' => 'canonical', 'mysql_data' => 'varchar(255)', 'datatype' => 'string', 'default' => 'NULL'],
+        ['name' => 'noindex', 'mysql_data' => 'TINYINT(1)', 'datatype' => 'number', 'default' => '0'],
+        // schema.org data of the page, as JSON text.
+        ['name' => 'json_ld', 'mysql_data' => 'json', 'datatype' => 'string', 'default' => 'NULL'],
+    ];
+
+    /**
      * A crud entry is either letters (["c","r"]) or an object ({ "can": ["c","r"], "under": "book" }).
      * Returns the same crud block with every entry reduced to its letters.
      */
@@ -167,6 +183,9 @@ class index {
     public function importdata() {
         if (isset($this->rawtable['data']) && count($this->rawtable["data"])) {
             $this->table["data"] = array_merge($this->table["data"], $this->rawtable["data"]);
+        }
+        if (in_array("seo_full", $this->rawtable["additional"] ?? [], true)) {
+            $this->table["data"] = array_merge($this->table["data"], self::SEO_FULL);
         }
         return $this;
     }
